@@ -36,7 +36,7 @@ The complete source tree is stored in `applysaathi-src.tar.gz` to keep the GitHu
 
 The homepage and workflows can be previewed as static files. For generation, deploy the project as a **separate Cloudflare Pages project** and configure a Workers AI binding:
 
-1. Connect the public GitHub repository `trivedishaan930-sketch/applysaathi` to a new Cloudflare Pages project. Keep this project and its settings separate from Agra AI.
+1. The user confirms that GitHub is already connected to Cloudflare. Do not ask them to reconnect or repeat GitHub authorization. Open the existing ApplySaathi Pages project linked to `trivedishaan930-sketch/applysaathi` and verify its production branch is `main`. Keep the project and settings separate from Agra AI.
 2. Set the production build command to `sh ./_build.sh` and the output directory to the repository root (`.`). The build script extracts the compressed source bundle into the project root and removes the packaging files before upload. The `functions/` folder must stay at the repository root so Pages can compile `/api/generate`.
 3. In the Pages project dashboard, open **Settings → Bindings → Add → Workers AI**, select the Production environment (and Preview only when intentionally testing), and set the variable name to exactly `AI`. Redeploy after adding the binding.
 4. Keep the Cloudflare account on **Workers Free**. Do not upgrade to Workers Paid, enable prepaid AI Gateway credits, or add a paid fallback. Do not configure other paid services.

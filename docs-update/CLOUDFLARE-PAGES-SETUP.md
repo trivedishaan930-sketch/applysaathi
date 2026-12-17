@@ -2,7 +2,11 @@
 
 This guide applies only to the separate ApplySaathi project. Do not select or modify Agra AI's Pages project, DNS, domains or repository.
 
-## Before connecting GitHub
+## Existing GitHub connection
+
+The user confirms that the ApplySaathi GitHub repository is already connected to Cloudflare. Do not repeat GitHub authorization or create a duplicate project. Open the existing ApplySaathi Pages project and verify that it is connected to `trivedishaan930-sketch/applysaathi` with production branch `main`. If the repository is not shown in that existing project, stop and inspect the account before changing anything.
+
+## Build configuration
 
 The public repository stores the source tree as a compressed archive so the upload can be transferred without corrupting binary data. Cloudflare runs `_build.sh` to expand the source before publishing.
 
@@ -14,7 +18,7 @@ The public repository stores the source tree as a compressed archive so the uplo
 
 ## Enable AI without a key in the browser
 
-1. Create a new Cloudflare Pages project for ApplySaathi from this repository.
+1. In the existing ApplySaathi Pages project (already linked to GitHub per user confirmation), verify the production build settings below; do not create a duplicate.
 2. In the new ApplySaathi Pages project, open Settings → Bindings → Add → Workers AI. Select the Production environment (and Preview only when intentionally testing), then set Variable name to exactly `AI`. Redeploy after adding the binding.
 3. Keep the account on Workers Free. Do not upgrade to Workers Paid or enable prepaid credits. The source has no paid fallback.
 4. The API endpoint is `/api/generate`.
