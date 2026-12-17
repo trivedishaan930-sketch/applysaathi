@@ -7,7 +7,11 @@ ApplySaathi is a separate, mobile-first career utility for Indian freshers and c
 
 The product is free at point of use. Budget is ₹0. There are no payments, subscriptions, ads, paid fallbacks, user accounts or resume database in this preview.
 
-## Project structure
+## Repository source packaging
+
+The complete source tree is stored in `applysaathi-src.tar.gz` to keep the GitHub connector upload binary-safe. During a Cloudflare Pages build, `_build.sh` extracts this archive into the repository root and removes the archive and script from the published output. The extracted site remains plain static HTML/CSS/JavaScript plus a Pages Function; no dependency install is needed.
+
+## Project structure (after extraction)
 
 - `index.html` — ApplySaathi homepage.
 - `resume-fixer.html` — Resume Fixer workflow.
@@ -33,7 +37,7 @@ The product is free at point of use. Budget is ₹0. There are no payments, subs
 The homepage and workflows can be previewed as static files. For generation, deploy the project as a **separate Cloudflare Pages project** and configure a Workers AI binding:
 
 1. Connect the public GitHub repository `trivedishaan930-sketch/applysaathi` to a new Cloudflare Pages project. Keep this project and its settings separate from Agra AI.
-2. Set the production build command to blank / none and the output directory to the repository root (`.`). The `functions/` folder must stay at the repository root so Pages can compile `/api/generate`.
+2. Set the production build command to `sh ./_build.sh` and the output directory to the repository root (`.`). The build script extracts the compressed source bundle into the project root and removes the packaging files before upload. The `functions/` folder must stay at the repository root so Pages can compile `/api/generate`.
 3. In the Pages project dashboard, open **Settings → Bindings → Add → Workers AI**, select the Production environment (and Preview only when intentionally testing), and set the variable name to exactly `AI`. Redeploy after adding the binding.
 4. Keep the Cloudflare account on **Workers Free**. Do not upgrade to Workers Paid, enable prepaid AI Gateway credits, or add a paid fallback. Do not configure other paid services.
 5. The Worker calls `@cf/qwen/qwen3.8-27b`. The model ID and parameters were checked against the Cloudflare model page on 17 December 2026. The official Qwen3.8-27B model card lists Apache 2.0; recheck the hosted-model terms before deployment because availability and service conditions can change.
