@@ -1,37 +1,47 @@
 # Cloudflare Pages deployment — ApplySaathi
 
-The owner has already connected GitHub to Cloudflare. Use the existing Pages project linked to `trivedishaan930-sketch/applysaathi`. Do not repeat GitHub authorization, create another Pages project, or select Agra AI.
+The existing Pages project is `applysaathi.pages.dev`. The user has a GitHub Actions deployment workflow in `.github/workflows/deploy.yml`.
 
-## Repository
+## Current deployment method
+
 - Repository: `trivedishaan930-sketch/applysaathi`
 - Production branch: `main`
-- Root directory: repository root; leave the advanced path blank/default.
-- Framework preset: `None`.
+- Cloudflare Pages project: `applysaathi`
+- Public project URL: `https://applysaathi.pages.dev`
+- Deploy command: `wrangler pages deploy . --project-name=applysaathi --branch=main`
+- Static files and Functions are deployed together from the repository root.
+- No build bundle is generated; output directory is repository root (`.`).
+- Pages Function source is under `functions/api/generate.js`, serving `POST /api/generate`.
 
-## Exact Pages build settings
+## Wrangler configuration is the source of truth
 
-| Cloudflare Pages field | Value |
-|---|---|
-| Framework preset | None |
-| Production branch | `main` |
-| Root directory | blank / repository root |
-| Build command | `exit 0` |
-| Build output directory | `.` |
+`wrangler.jsonc` declares:
 
-This project has no bundling step. Keep `functions/` at the repository root. Do not set output to `dist`, `public` or `build`. The `_build.sh` file is a no-op compatibility helper and is not required by this deployment.
+```json
+{
+  "name": "applysaathi",
+  "pages_build_output_dir": ".",
+  "compatibility_date": "2026-12-18",
+  "ai": { "binding": "AI" }
+}
+```
 
-The file-based Function route `functions/api/generate.js` maps to `POST /api/generate`.
+Use Wrangler v4 in GitHub Actions. Wrangler JSON/JSONC configuration support began in v3.91.0; the previous v3.90.0 action did not meet that requirement. Pages treats the Wrangler configuration file as the source of truth for settings it defines. In the dashboard, the AI binding should appear as `AI` for the applicable Pages environment.
 
-## Workers AI binding
+## GitHub Actions secrets
 
-In the existing Pages project open Settings, choose Production, open Bindings, Add, Workers AI, and set the variable name to exactly `AI` (uppercase). Save and redeploy so the Function receives `env.AI`. Configure Preview separately only when deliberately testing Preview deployments. Do not add an API key to browser code.
+The workflow uses two GitHub repository secrets:
+- `CLOUDFLARE_API_TOKEN`
+- `CLOUDFLARE_ACCOUNT_ID`
 
-## Zero-budget guardrails
+Their values must remain in GitHub Secrets and must never be written into source, logs, or chat.
 
-Keep the account on Workers Free. Do not upgrade to Workers Paid, add prepaid AI credits, or configure a paid provider fallback. Workers AI has a limited free daily allocation. Once exhausted, requests should fail until the allocation resets. Never describe the service as unlimited free AI.
+## Zero-budget policy
 
-## Verification and release blockers
+Keep Workers Free. Workers AI currently includes a limited 10,000-Neuron daily no-charge allocation; after that, requests fail until the quota resets. Do not upgrade, add prepaid credits, use paid fallback providers, or describe AI usage as unlimited.
 
-Confirm the homepage and two feature pages render and local assets load. `GET /api/generate` is not an inference test; the endpoint is POST-only. Use synthetic data for any live binding smoke test. Never send a real candidate resume without that person's explicit consent. Do not repeat live AI tests unnecessarily because accepted requests consume free allocation.
+## Release verification
 
-The in-memory rate limiter is per isolate and is not global abuse protection. `privacy.html` remains a draft. Verify owner/contact details, grievance handling, retention/deletion, incident handling and legal text before public launch. A successful static deploy is not a launch-readiness claim.
+Confirm the home page and both feature pages load. Check the Functions route with a synthetic fixture only. A single live smoke test can consume part of the daily free allocation. Never use real candidate resumes for deployment tests.
+
+`privacy.html` is still a draft and must be completed with verified owner/contact details, retention/deletion and grievance handling, and appropriate review before a public launch. The in-memory session limit is per isolate, not global abuse protection.

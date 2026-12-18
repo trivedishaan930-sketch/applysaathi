@@ -6,18 +6,48 @@ on:
 jobs:
   deploy:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
     steps:
-      - uses: actions/checkout@v4
-      - name: Create Pages project (ignored if it exists)
+      - uses: actions/checkout@v6
+
+      - name: Create Pages project (ignore if it already exists)
         continue-on-error: true
-        uses: cloudflare/wrangler-action@v3
+        uses: cloudflare/wrangler-action@v4
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          wranglerVersion: "4"
           command: pages project create applysaathi --production-branch=main
-      - name: Deploy
-        uses: cloudflare/wrangler-action@v3
+
+      - name: Deploy the repository root and Pages Function
+        uses: cloudflare/wrangler-action@v4
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          wranglerVersion: "4"
           command: pages deploy . --project-name=applysaathi --branch=main
+
+      # This conditional is tied to one explicitly labelled commit only.
+      # It sends a single synthetic fixture, never real candidate data.
+      - name: One-time Workers AI smoke test (synthetic fixture only)
+        if: contains(github.event.head_commit.message, '[live-ai-smoke]')
+        env:
+          PAGES_ORIGIN: https://applysaathi.pages.dev
+        run: |
+          set -euo pipefail
+          response_file="$(mktemp)"
+          status="$(curl --silent --show-error --max-time 90 \
+            --output "$response_file" --write-out "%{http_code}" \
+            --request POST "$PAGES_ORIGIN/api/generate" \
+            --header "Origin: $PAGES_ORIGIN" \
+            --header "Content-Type: application/json" \
+            --header "X-ApplySaathi-Session: 01234567-89ab-cdef-0123-456789abcdef" \
+            --data '{"action":"resume_review","resume_text":"Synthetic QA candidate: Bachelor of Commerce graduate. Completed a college accounting project and used Excel during coursework. This is fictional test material and does not describe a real person.","job_description":"Entry-level accounts assistant role. Tasks include supporting invoice records, organising spreadsheet data, checking ledger entries, helping with monthly reconciliation and maintaining accurate documentation. Fresh graduates may apply.","instruction_language":"English","output_language":"English","privacy_consent":true,"honeypot":""}')"
+          if [ "$status" != "200" ]; then
+            echo "Synthetic AI smoke test failed with HTTP $status."
+            node -e 'const fs=require("fs");try{const x=JSON.parse(fs.readFileSync(process.argv[1],"utf8"));console.log("API code:",x.code||"unknown");console.log("API message:",x.message||"No error message returned.");}catch{console.log("API returned a non-JSON error body.");}' "$response_file"
+            exit 1
+          fi
+          node -e 'const fs=require("fs");const x=JSON.parse(fs.readFileSync(process.argv[1],"utf8"));if(!x.result||typeof x.result.candidate_profile_text!=="string"||!Array.isArray(x.result.job_requirements))process.exit(2);console.log("One-time synthetic Workers AI smoke test passed: structured resume review returned.");' "$response_file"
+          rm -f "$response_file"

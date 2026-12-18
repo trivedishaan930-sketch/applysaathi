@@ -67,12 +67,44 @@ function buildPrompt(data) {
   return null;
 }
 function parseModelResponse(output) {
-  const raw = typeof output?.response === 'string' ? output.response : typeof output === 'string' ? output : JSON.stringify(output?.response ?? output);
+  const value = output && typeof output === 'object' && 'response' in output ? output.response : output;
+  if (value && typeof value === 'object' && !Array.isArray(value)) return value;
+  if (typeof value !== 'string') throw new Error('The model returned an unsupported response type.');
+  let raw = value.trim().replace(/^\uFEFF/, '');
+  const fenced = raw.match(/^\s*```(?:json)?\s*([\s\S]*?)\s*```\s*$/i);
+  if (fenced) raw = fenced[1].trim();
   try { return JSON.parse(raw); } catch {
     const start = raw.indexOf('{'), end = raw.lastIndexOf('}');
     if (start >= 0 && end > start) return JSON.parse(raw.slice(start, end + 1));
     throw new Error('The model did not return valid JSON.');
   }
+}
+function validateResult(action, result) {
+  if (!result || typeof result !== 'object' || Array.isArray(result)) throw new Error('Invalid output object.');
+  if (action === 'resume_review') {
+    if (typeof result.candidate_profile_text !== 'string' || !Array.isArray(result.job_requirements)) throw new Error('The resume review response was incomplete.');
+    result.job_requirements = result.job_requirements.filter(item => item && typeof item === 'object').slice(0, 40);
+    return result;
+  }
+  if (action === 'resume_rewrite') {
+    if (typeof result.resume_text !== 'string' || result.resume_text.trim().length < 80) throw new Error('The resume draft was incomplete.');
+    for (const key of ['change_summary', 'evidence_notes', 'items_to_confirm', 'omitted_requirements']) {
+      if (!Array.isArray(result[key])) result[key] = [];
+      result[key] = result[key].filter(value => typeof value === 'string').slice(0, 30);
+    }
+    return result;
+  }
+  if (action === 'application_pack') {
+    if (typeof result.cover_letter !== 'string' || !result.email || typeof result.email !== 'object') throw new Error('The application pack response was incomplete.');
+    if (typeof result.email.subject !== 'string' || typeof result.email.body !== 'string') throw new Error('The application email was incomplete.');
+    for (const key of ['linkedin_headlines', 'application_answers', 'interview_preparation']) {
+      if (!Array.isArray(result[key])) result[key] = [];
+      result[key] = result[key].slice(0, 20);
+    }
+    if (typeof result.linkedin_about !== 'string') result.linkedin_about = '';
+    return result;
+  }
+  throw new Error('Unsupported action.');
 }
 export async function onRequestPost({ request, env }) {
   if (!sameOrigin(request)) return json({ code: 'origin_rejected', message: 'This request origin is not allowed.' }, 403);
@@ -101,9 +133,8 @@ export async function onRequestPost({ request, env }) {
   if (data.action === 'application_pack' && data.confirmed_profile.length < 40) return json({ code: 'profile_required', message: 'Please provide and confirm your Candidate Profile.' }, 400);
   const prompt = buildPrompt(data);
   try {
-    const output = await env.AI.run(MODEL, { messages: prompt.messages, max_completion_tokens: prompt.max_tokens, temperature: 0.15, response_format: { type: 'json_object' }, store: false });
-    const result = parseModelResponse(output);
-    if (!result || typeof result !== 'object' || Array.isArray(result)) throw new Error('Invalid output object.');
+    const output = await env.AI.run(MODEL, { messages: prompt.messages, max_completion_tokens: prompt.max_tokens, temperature: 0.15 });
+    const result = validateResult(data.action, parseModelResponse(output));
     return json({ result });
   } catch {
     // Do not log source text or model output. Workers Free quota exhaustion stops here; never use a paid fallback.

@@ -2,20 +2,21 @@
 
 ApplySaathi is a mobile-first, free career utility for Indian freshers and early-career job seekers. Exactly two features: **Resume Fixer** and **Job Application Assistant**. No job board, auto-apply, payments, subscriptions, advertising, paid AI fallback, or Agra AI integration.
 
-## Existing Cloudflare Pages project
+## Deployment
 
-The owner confirmed that GitHub is already connected to Cloudflare. Use the existing ApplySaathi Pages project. Do not reconnect GitHub, create another Pages project, or change anything in Agra AI.
+The owner has configured a Cloudflare Pages project at `applysaathi.pages.dev`. GitHub Actions deploys the repository root to the existing Pages project when `main` is pushed.
 
+- Repository: `trivedishaan930-sketch/applysaathi`
 - Production branch: `main`
-- Root directory: repository root (leave blank/default)
-- Framework preset: None
-- Build command: `exit 0`
-- Build output directory: `.`
-- Pages Functions: `functions/` at the repository root
-- Workers AI binding: variable name exactly `AI`, Production environment
-- Cloudflare account: Workers Free only; no paid fallback or prepaid credits
+- Deploy command: `wrangler pages deploy . --project-name=applysaathi --branch=main`
+- Build artefacts: repository root (`.`); there is no bundler/build step.
+- Pages Functions: `functions/` at the repository root.
+- Wrangler config: `wrangler.jsonc` is the Pages configuration source of truth.
+- Workers AI binding: `AI` in `wrangler.jsonc`, available as `env.AI`.
+- GitHub Actions requires repository secrets named `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`. Their values must never be committed or printed.
+- Wrangler Action v4 is required so Wrangler v4 reads the JSONC configuration.
 
-The Pages Function at `functions/api/generate.js` serves `POST /api/generate` and calls `@cf/qwen/qwen3.8-27b` through `env.AI`. The binding must be configured in the existing Cloudflare dashboard; this repository cannot create the dashboard binding.
+The Function at `functions/api/generate.js` serves `POST /api/generate` and uses `@cf/qwen/qwen3.8-27b`. Do not add a browser API key. Keep the Cloudflare account on Workers Free only.
 
 ## Product behaviour
 
@@ -27,10 +28,10 @@ Text is sent to Workers AI only after the user explicitly ticks the consent chec
 
 Uploads are limited to 5 MB. Selectable-text PDFs are limited to 10 pages; scanned PDFs/OCR and legacy DOC are unsupported. PDF.js is loaded on demand from jsDelivr. Output is copyable text, TXT, or browser Print/Save as PDF; direct DOCX export is not implemented. Candidate Profile uses same-tab `sessionStorage` keys `applysaathi.profile.v1` and `applysaathi.session.v1`.
 
-Workers Free has a limited daily Workers AI allocation. When exhausted, generation must fail with a clear quota message; never upgrade or use a paid fallback. The in-memory session limiter is per isolate, not a global abuse control.
+Workers Free has a limited daily Workers AI allocation. When exhausted, generation must fail with a clear limit message; never upgrade or use a paid fallback. The in-memory session limiter is per isolate, not a global abuse control.
 
 `privacy.html` is a draft, not a final policy. Verified owner/contact details, grievance handling, retention/deletion and incident details, and legal review are required before public launch.
 
-## Checks
+## Tests
 
-Run `node --check` on each JavaScript file and `npm run test:api`. The API smoke test uses mocked AI only; it does not make a live inference request. Local tests do not prove the production deployment or live Workers AI binding.
+Run `node --check` on every JavaScript file and `npm run test:api`. The API smoke test uses a mocked AI binding only. The workflow contains a one-time live smoke-test condition for the explicitly labelled release commit `[live-ai-smoke]`; it sends synthetic fixture text once and does not use personal data.
