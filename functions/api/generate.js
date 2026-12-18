@@ -70,7 +70,11 @@ function parseModelResponse(output) {
   const value = output && typeof output === 'object' && 'response' in output ? output.response : output;
   if (value && typeof value === 'object' && !Array.isArray(value)) return value;
   if (typeof value !== 'string') throw new Error('The model returned an unsupported response type.');
+  if (value && typeof value === 'object' && Array.isArray(value.errors) && value.errors.length) {
+    throw new Error('provider_error');
+  }
   let raw = value.trim().replace(/^\uFEFF/, '');
+  raw = raw.replace(/<think>[\s\S]*?<\/think>/gi, '').trim();
   const fenced = raw.match(/^\s*```(?:json)?\s*([\s\S]*?)\s*```\s*$/i);
   if (fenced) raw = fenced[1].trim();
   try { return JSON.parse(raw); } catch {
@@ -78,6 +82,17 @@ function parseModelResponse(output) {
     if (start >= 0 && end > start) return JSON.parse(raw.slice(start, end + 1));
     throw new Error('The model did not return valid JSON.');
   }
+}
+function classifyFailure(error) {
+  const message = String(error?.message || '').toLowerCase();
+  const name = String(error?.name || '').toLowerCase();
+  if (/quota|neuron|daily limit|exceeded allocation|usage limit/.test(message)) return 'free_quota';
+  if (/unknown model|model.*not found|no such model/.test(message)) return 'model_unavailable';
+  if (/invalid.*(parameter|argument)|unsupported.*(parameter|argument)|max_completion_tokens/.test(message)) return 'model_request_rejected';
+  if (/did not return valid json|incomplete|invalid output|response type|model returned/.test(message)) return 'invalid_model_response';
+  if (/timeout|timed out|abort/.test(message) || name.includes('timeout')) return 'provider_timeout';
+  if (/429|rate limit|too many requests/.test(message)) return 'provider_rate_limited';
+  return 'provider_error';
 }
 function validateResult(action, result) {
   if (!result || typeof result !== 'object' || Array.isArray(result)) throw new Error('Invalid output object.');
@@ -133,11 +148,30 @@ export async function onRequestPost({ request, env }) {
   if (data.action === 'application_pack' && data.confirmed_profile.length < 40) return json({ code: 'profile_required', message: 'Please provide and confirm your Candidate Profile.' }, 400);
   const prompt = buildPrompt(data);
   try {
-    const output = await env.AI.run(MODEL, { messages: prompt.messages, max_completion_tokens: prompt.max_tokens, temperature: 0.15 });
+    const output = await env.AI.run(MODEL, {
+      messages: prompt.messages,
+      max_completion_tokens: prompt.max_tokens,
+      temperature: 0.15,
+      reasoning_effort: 'low'
+    });
     const result = validateResult(data.action, parseModelResponse(output));
     return json({ result });
-  } catch {
-    // Do not log source text or model output. Workers Free quota exhaustion stops here; never use a paid fallback.
-    return json({ code: 'generation_unavailable', message: 'Generation is temporarily unavailable. The free AI quota may be exhausted or the provider may be busy. No paid fallback is used; try again later.' }, 503);
+  } catch (error) {
+    // Log only a safe failure category and error class. Never log input text or model output.
+    const reason = classifyFailure(error);
+    console.error('[ApplySaathi] Workers AI request failed', {
+      reason,
+      errorName: String(error?.name || 'Error').slice(0, 40)
+    });
+    const messages = {
+      free_quota: 'The free daily AI allowance has been reached. Please try again after the quota resets.',
+      model_unavailable: 'The selected AI model is temporarily unavailable.',
+      model_request_rejected: 'The AI provider rejected the generation settings. The site configuration needs a fix.',
+      invalid_model_response: 'The AI returned an incomplete or unreadable draft. Please retry later.',
+      provider_timeout: 'The AI provider took too long to respond. Please try again.',
+      provider_rate_limited: 'The AI provider is temporarily rate-limiting requests. Please wait and retry.',
+      provider_error: 'The AI provider could not complete this request. Please retry later.'
+    };
+    return json({ code: 'generation_unavailable', reason, message: messages[reason] }, reason === 'free_quota' ? 429 : 503);
   }
 }

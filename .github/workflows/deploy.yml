@@ -11,25 +11,16 @@ jobs:
     steps:
       - uses: actions/checkout@v6
 
-      - name: Create Pages project (ignore if it already exists)
-        continue-on-error: true
+      - name: Deploy the existing Pages project
         uses: cloudflare/wrangler-action@v4
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          wranglerVersion: "4"
-          command: pages project create applysaathi --production-branch=main
-
-      - name: Deploy the repository root and Pages Function
-        uses: cloudflare/wrangler-action@v4
-        with:
-          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          wranglerVersion: "4"
+          wranglerVersion: "4.176.0"
           command: pages deploy . --project-name=applysaathi --branch=main
 
-      # This conditional is tied to one explicitly labelled commit only.
-      # It sends a single synthetic fixture, never real candidate data.
+      # This one-time diagnostic is enabled only on a commit explicitly labelled.
+      # It submits fictional QA data once and never uses real applicant information.
       - name: One-time Workers AI smoke test (synthetic fixture only)
         if: contains(github.event.head_commit.message, '[live-ai-smoke]')
         env:
@@ -46,7 +37,7 @@ jobs:
             --data '{"action":"resume_review","resume_text":"Synthetic QA candidate: Bachelor of Commerce graduate. Completed a college accounting project and used Excel during coursework. This is fictional test material and does not describe a real person.","job_description":"Entry-level accounts assistant role. Tasks include supporting invoice records, organising spreadsheet data, checking ledger entries, helping with monthly reconciliation and maintaining accurate documentation. Fresh graduates may apply.","instruction_language":"English","output_language":"English","privacy_consent":true,"honeypot":""}')"
           if [ "$status" != "200" ]; then
             echo "Synthetic AI smoke test failed with HTTP $status."
-            node -e 'const fs=require("fs");try{const x=JSON.parse(fs.readFileSync(process.argv[1],"utf8"));console.log("API code:",x.code||"unknown");console.log("API message:",x.message||"No error message returned.");}catch{console.log("API returned a non-JSON error body.");}' "$response_file"
+            node -e 'const fs=require("fs");try{const x=JSON.parse(fs.readFileSync(process.argv[1],"utf8"));console.log("API code:",x.code||"unknown");console.log("Safe reason:",x.reason||"not supplied");console.log("API message:",x.message||"No error message returned.");}catch{console.log("API returned a non-JSON error body.");}' "$response_file"
             exit 1
           fi
           node -e 'const fs=require("fs");const x=JSON.parse(fs.readFileSync(process.argv[1],"utf8"));if(!x.result||typeof x.result.candidate_profile_text!=="string"||!Array.isArray(x.result.job_requirements))process.exit(2);console.log("One-time synthetic Workers AI smoke test passed: structured resume review returned.");' "$response_file"
