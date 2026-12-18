@@ -1,0 +1,9 @@
+{
+  "name": "applysaathi",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test:api": "node tests/api-smoke.mjs"
+  }
+}
