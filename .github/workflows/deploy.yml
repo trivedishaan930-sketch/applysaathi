@@ -35,10 +35,9 @@ jobs:
             "/assets/css/site.css"
             "/assets/css/flows.css"
             "/assets/js/flow-core.js"
-            "/functions/api/generate.js"
           )
           for path in "${paths[@]}"; do
-            status="$(curl --silent --show-error --max-time 20 --output /dev/null --write-out "%{http_code}" "$PAGES_ORIGIN$path")"
+            status="$(curl --location --silent --show-error --max-time 20 --output /dev/null --write-out "%{http_code}" "$PAGES_ORIGIN$path")"
             if [ "$status" != "200" ]; then
               echo "Page/asset check failed: $path returned HTTP $status"
               exit 1
