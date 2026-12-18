@@ -40,7 +40,7 @@ Their values must remain in GitHub Secrets and must never be written into source
 
 Keep Workers Free. Workers AI currently includes a limited 10,000-Neuron daily no-charge allocation; after that, requests fail until the quota resets. Do not upgrade, add prepaid credits, use paid fallback providers, or describe AI usage as unlimited.
 
-## Release verification
+## Deployment verification (18 December 2026)\n\n- Wrangler v4 deployment completed successfully. The one-time synthetic Resume Fixer smoke test returned HTTP 200 with structured candidate profile and job-requirement output. No real resume or personal data was used. The AI smoke test is deliberately not run on future pushes to preserve the daily free allocation.\n- Each future deploy checks the homepage, both feature pages, privacy page and essential static assets by HTTP GET.\n\n## Release verification
 
 Confirm the home page and both feature pages load. Check the Functions route with a synthetic fixture only. A single live smoke test can consume part of the daily free allocation. Never use real candidate resumes for deployment tests.
 
