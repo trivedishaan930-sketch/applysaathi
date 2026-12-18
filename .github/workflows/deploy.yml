@@ -11,6 +11,9 @@ jobs:
     steps:
       - uses: actions/checkout@v6
 
+      - name: Run mocked API contract tests
+        run: npm run test:api
+
       - name: Deploy the existing Pages project
         uses: cloudflare/wrangler-action@v4
         with:
