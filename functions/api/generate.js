@@ -67,12 +67,28 @@ function buildPrompt(data) {
   return null;
 }
 function parseModelResponse(output) {
-  const value = output && typeof output === 'object' && 'response' in output ? output.response : output;
-  if (value && typeof value === 'object' && !Array.isArray(value)) return value;
-  if (typeof value !== 'string') throw new Error('The model returned an unsupported response type.');
-  if (value && typeof value === 'object' && Array.isArray(value.errors) && value.errors.length) {
+  if (output && typeof output === 'object' && Array.isArray(output.errors) && output.errors.length) {
     throw new Error('provider_error');
   }
+  // Qwen on Workers AI can return an OpenAI-compatible chat-completion
+  // envelope (choices[0].message.content), while other bindings return
+  // a { response: "..." } object. Normalise both formats.
+  let value = output;
+  if (output && typeof output === 'object') {
+    if (typeof output.response === 'string' || (output.response && typeof output.response === 'object')) {
+      value = output.response;
+    } else if (typeof output.choices?.[0]?.message?.content === 'string') {
+      value = output.choices[0].message.content;
+    } else if (Array.isArray(output.choices?.[0]?.message?.content)) {
+      value = output.choices[0].message.content
+        .map(part => typeof part === 'string' ? part : (part?.text || ''))
+        .join('');
+    } else if (output.result && typeof output.result === 'object') {
+      value = output.result;
+    }
+  }
+  if (value && typeof value === 'object' && !Array.isArray(value)) return value;
+  if (typeof value !== 'string') throw new Error('The model returned an unsupported response type.');
   let raw = value.trim().replace(/^\uFEFF/, '');
   raw = raw.replace(/<think>[\s\S]*?<\/think>/gi, '').trim();
   const fenced = raw.match(/^\s*```(?:json)?\s*([\s\S]*?)\s*```\s*$/i);
