@@ -1,16 +1,66 @@
 <!doctype html>
 <html lang="en">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><meta name="description" content="ApplySaathi privacy notice draft."><title>Privacy Notice — ApplySaathi</title><link rel="icon" type="image/svg+xml" href="assets/applysaathi-mark.svg"><link rel="stylesheet" href="assets/css/site.css"><link rel="stylesheet" href="assets/css/flows.css"></head>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#f8f9f7">
+  <meta name="description" content="Read how ApplySaathi handles resume text, job descriptions, AI processing, browser storage and privacy requests.">
+  <link rel="canonical" href="https://applysaathi.pages.dev/privacy">
+  <title>Privacy Notice — ApplySaathi</title>
+  <link rel="icon" type="image/svg+xml" href="assets/applysaathi-mark.svg">
+  <link rel="stylesheet" href="assets/css/site.css">
+  <link rel="stylesheet" href="assets/css/flows.css">
+</head>
 <body class="flow-page">
-<div class="announcement"><span class="announcement-mark" aria-hidden="true">✳</span> Your information deserves care and control.</div>
-<header class="site-header"><div class="nav-inner"><a class="brand" href="index.html"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span><span>Apply<span class="brand-accent">Saathi</span></span></a><a class="nav-cta" href="index.html">Back to homepage</a></div></header>
-<main class="flow-main"><a class="flow-back" href="index.html">← Back to ApplySaathi</a><div class="flow-heading"><div><p class="eyebrow"><span></span> PRIVACY &amp; DATA USE</p><h1>Your data. <em>Your control.</em></h1><p>Draft privacy notice for the ApplySaathi preview. This page must be completed and legally reviewed before public launch.</p></div></div>
-<section class="flow-card">
-<h2>What ApplySaathi does</h2><p>ApplySaathi provides exactly two features: Resume Fixer and Job Application Assistant. It does not apply for jobs, access third-party accounts, or submit forms on your behalf.</p>
-<h2>Text processing and AI consent</h2><p>Resume files are parsed in your browser. If you choose an AI-assisted step and actively tick the consent checkbox, the relevant resume/profile text and job description are sent to Cloudflare Workers AI for that request. Without the checkbox, the website does not send this text to the AI endpoint.</p>
-<p>The function does not intentionally write submitted text to an application database or log request bodies. Cloudflare may retain limited operational metadata; consult current provider documentation.</p>
-<h2>Browser storage</h2><p>The confirmed Candidate Profile and session identifier are stored in sessionStorage for the current browser tab session so the two features can share context. Use the Clear control or close the tab to clear session-scoped information.</p>
-<h2>Supported files and limitations</h2><p>The preview accepts PDF, DOCX and TXT files up to 5 MB. Selectable-text PDFs are limited to 10 pages. Scanned PDFs/OCR and legacy DOC files are not supported. Do not upload information you do not have permission to share.</p>
-<h2>Human review</h2><p>AI-generated text can be inaccurate. Check every qualification, skill, date, employer, project and claim against your original material before using it. ApplySaathi does not guarantee ATS results, interviews or job offers.</p>
-<h2>Contact and final policy details</h2><p><strong>Draft — not yet final.</strong> Verified owner identity, contact details, grievance contact, retention/deletion process, security incident process, jurisdiction and legal review must be completed before public launch. This preview is not legal advice.</p>
-<p>Last updated: 18 December 2026.</p></section><div class="flow-footer"><span>ApplySaathi · Privacy notice draft</span><a href="index.html">Homepage</a></div></main><script src="assets/js/site.js" defer></script></body></html>
+<div class="announcement"><span class="announcement-mark" aria-hidden="true">✳</span> Clear information about your career data.</div>
+<header class="site-header"><div class="nav-inner"><a class="brand" href="index.html" aria-label="ApplySaathi home"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span><span>Apply<span class="brand-accent">Saathi</span></span></a><a class="nav-cta" href="index.html">Back to homepage</a></div></header>
+<main class="flow-main">
+  <a class="flow-back" href="index.html">← Back to ApplySaathi</a>
+  <div class="flow-heading"><div><p class="eyebrow"><span></span> PRIVACY &amp; DATA USE</p><h1>Your information. <em>Your control.</em></h1><p>This notice explains what happens to the resume, profile and job-description text you choose to process with ApplySaathi.</p></div></div>
+  <section class="flow-card">
+    <p><strong>Effective date: 19 December 2026</strong></p>
+    <h2>1. About ApplySaathi</h2>
+    <p>ApplySaathi is a career-application utility with exactly two features: Resume Fixer and Job Application Assistant. It helps you review your own experience and prepare application drafts. It does not search or apply for jobs on your behalf, access employer accounts, contact recruiters, or submit an application.</p>
+    <p><strong>Privacy and support contact:</strong> <a href="mailto:applysaathi@gmail.com">applysaathi@gmail.com</a>. Use this address for privacy questions, data requests and support. Please do not email a resume, identity document or other sensitive information unless support specifically asks for it.</p>
+
+    <h2>2. Information you choose to provide</h2>
+    <p>Depending on the feature you use, the information may include resume text, education and work history, skills, projects, certifications, a job description, target role, optional company name, language preferences and the Candidate Profile you review. A resume may contain personal information such as your name, email address, phone number, location and employment history. Remove any details you do not want processed before continuing.</p>
+
+    <h2>3. What happens in your browser</h2>
+    <p>When you select a PDF, DOCX or TXT file, the browser reads the file and extracts text locally. The original file is not uploaded to an ApplySaathi file-storage service. Selectable-text PDFs use PDF.js loaded from jsDelivr; the PDF text is extracted in the browser. Scanned/image-only PDFs and legacy DOC files are not supported.</p>
+    <p>The current upload limit is 5 MB and selectable-text PDF files are limited to 10 pages. The Candidate Profile and a random tab-session identifier are stored in your browser's sessionStorage so the two features can share the profile in the same tab. Use “Clear this session” in either tool to remove these items. Browser tab restoration and browser-specific session behaviour may affect exactly when session data disappears.</p>
+
+    <h2>4. When information is sent to AI</h2>
+    <p><strong>No resume or job-description text is sent to the AI endpoint until you tick the privacy-consent checkbox and click an AI generation button.</strong> The selected text is then sent over HTTPS to the ApplySaathi Cloudflare Pages Function, which calls Cloudflare Workers AI using the Qwen 3.8 27B model. The request is made for the action you selected. If you generate another draft while consent remains checked, the relevant text is sent again for that new request. Uncheck consent or clear the session when you no longer want to proceed.</p>
+    <p>AI processing is not a deterministic fact-check. Model output can be wrong or incomplete. You must verify every date, grade, qualification, employer, project, skill, metric and statement before using it. ApplySaathi does not guarantee ATS results, interviews, shortlisting or employment.</p>
+
+    <h2>5. Service providers and processing</h2>
+    <p>ApplySaathi uses Cloudflare Pages and Cloudflare Workers AI to host the service and process AI requests. Cloudflare states that standard stateless Workers AI inference does not retain Customer Content after it is no longer needed to process and return the response, and that Customer Content is not used to train AI models. Cloudflare may retain operational metadata such as model identifiers, timestamps, request sizes, usage, latency, request source and status/error codes. Read <a href="https://developers.cloudflare.com/workers-ai/platform/data-usage/" target="_blank" rel="noopener noreferrer">Cloudflare's Workers AI data-use documentation</a> and <a href="https://www.cloudflare.com/privacypolicy/" target="_blank" rel="noopener noreferrer">Cloudflare's privacy policy</a> for provider details.</p>
+    <p>ApplySaathi does not operate a user account database or application database for resumes, profiles or generated drafts. The Pages Function does not intentionally write prompt text or model output to application logs. It may log a limited error category and error class for troubleshooting. Cloudflare may process service and security metadata as described in its own terms.</p>
+
+    <h2>6. Retention and clearing your information</h2>
+    <p>The original file stays in browser memory while you use the page. The Candidate Profile and session identifier are held in same-tab sessionStorage until you clear them or the browser session ends. ApplySaathi does not provide a server-side resume archive, account-based history or a saved application tracker. If you send an email to support, your message will be handled through the email service and may remain in that mailbox under its normal retention settings.</p>
+    <p>To clear the current tab's ApplySaathi profile, use “Clear this session” before leaving. Do not leave a shared or public device with your profile open.</p>
+
+    <h2>7. Your choices and privacy requests</h2>
+    <p>You may choose not to upload a file, paste only the information needed for a task, remove personal details, decline AI consent, or stop using the service. You can request help with a privacy concern, correction or deletion request by emailing <a href="mailto:applysaathi@gmail.com?subject=ApplySaathi%20privacy%20request">applysaathi@gmail.com</a> with the subject “ApplySaathi privacy request”. Include only enough information for us to understand the request; do not send a full resume unless it is necessary and you choose to do so.</p>
+    <p>Because ApplySaathi does not maintain a user account or resume database, we may not have a server-side copy of the resume or draft you processed. Provider operational records are subject to the provider's own retention and legal obligations.</p>
+
+    <h2>8. Security and responsible use</h2>
+    <p>The service uses HTTPS, server-side AI binding configuration, request-size limits, same-origin checks, consent enforcement and basic per-session abuse controls. These controls reduce risk but do not make any internet service risk-free and are not a substitute for an independent security audit. The current in-memory request limiter is per execution isolate and is not a global identity-based limit.</p>
+    <p>Use ApplySaathi only for information you are entitled to process. Do not upload another person's resume without their permission. Do not use the generated material to misrepresent qualifications or experience.</p>
+
+    <h2>9. Children and professional use</h2>
+    <p>ApplySaathi is designed for people preparing their own career applications. A parent, guardian or authorised person should not submit another person's information without the appropriate authority and permission. If you believe personal information has been submitted improperly, contact the privacy email above.</p>
+
+    <h2>10. Changes and legal context</h2>
+    <p>This notice may be updated when the product, providers or applicable requirements change. It is intended to explain the current product behaviour in plain language and is not legal advice or a representation that an independent legal audit has been completed. The Digital Personal Data Protection Act, 2023 and the Digital Personal Data Protection Rules, 2025 have phased commencement dates; we will review this notice and operating practices as the relevant provisions become effective.</p>
+
+    <h2>11. Contact</h2>
+    <p>For support, privacy questions or a privacy request, email <a href="mailto:applysaathi@gmail.com">applysaathi@gmail.com</a>.</p>
+    <p>Last updated: 19 December 2026.</p>
+  </section>
+  <div class="flow-footer"><span>ApplySaathi · Privacy notice</span><a href="index.html">Homepage</a><a href="mailto:applysaathi@gmail.com">Privacy and support contact</a></div>
+</main>
+<script src="assets/js/site.js" defer></script>
+</body></html>
