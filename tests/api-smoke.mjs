@@ -81,6 +81,7 @@ response = await onRequestPost({
   env: {}
 });
 assert.equal(response.status, 503, 'missing AI binding fails closed');
+let payload;
 
 const quotaEnv = { AI: { run: async () => ({
   errors: [{ code: 1000, message: 'InferenceUpstreamError: ERROR 3036: you have used up your daily free allocation of 10,000 neurons.' }]
@@ -109,7 +110,7 @@ response = await onRequestPost({
   env
 });
 assert.equal(response.status, 200, 'resume review returns structured evidence');
-let payload = await response.json();
+payload = await response.json();
 assert.equal(payload.result.candidate_facts[0].source_excerpt, 'Bachelor of Commerce');
 assert.equal(payload.result.resume_quality_checks[0].severity, 'medium');
 assert.equal(calls.at(-1).model, '@cf/qwen/qwen3.8-27b');
