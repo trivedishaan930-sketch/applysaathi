@@ -22,6 +22,9 @@ jobs:
       - name: Install Chromium for Playwright
         run: npx playwright install --with-deps chromium
 
+      - name: Run source, HTML and JavaScript checks
+        run: npm run test:source
+
       - name: Run mocked API contract tests
         run: npm run test:api
 

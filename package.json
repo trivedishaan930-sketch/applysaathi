@@ -6,7 +6,8 @@
   "scripts": {
     "test:api": "node tests/api-smoke.mjs",
     "test:browser": "node tests/browser-smoke.mjs",
-    "test": "npm run test:api && npm run test:browser"
+    "test": "npm run test:source && npm run test:api && npm run test:browser",
+    "test:source": "node tests/source-smoke.mjs"
   },
   "devDependencies": {
     "playwright": "1.66.1"

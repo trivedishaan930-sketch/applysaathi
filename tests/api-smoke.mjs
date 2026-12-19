@@ -26,9 +26,7 @@ const env = {
   AI: {
     run: async (model, input) => {
       calls.push({ model, input });
-      assert.equal(model, '@cf/qwen/qwen3.8-27b');
-      assert.equal(input.messages.length, 2);
-      assert.equal(input.reasoning_effort, 'medium');
+      // Assertions are made after the handler returns so test failures cannot be hidden as provider errors.
       const system = input.messages[0].content;
       let result;
       if (system.includes('"candidate_profile_text"')) {
@@ -92,6 +90,9 @@ assert.equal(response.status, 200, 'resume review returns structured evidence');
 let payload = await response.json();
 assert.equal(payload.result.candidate_facts[0].source_excerpt, 'Bachelor of Commerce');
 assert.equal(payload.result.resume_quality_checks[0].severity, 'medium');
+assert.equal(calls.at(-1).model, '@cf/qwen/qwen3.8-27b');
+assert.equal(calls.at(-1).input.messages.length, 2);
+assert.equal(calls.at(-1).input.reasoning_effort, 'medium');
 assert.ok(calls.at(-1).input.messages[0].content.includes('Hinglish'), 'Hinglish output instruction reaches the model');
 
 response = await onRequestPost({
