@@ -67,33 +67,3 @@ jobs:
             fi
             echo "OK $status $path"
           done
-
-      # One-time release acceptance only; commit message must include [live-ai-acceptance].
-      # Both inputs are fictional and generated only for this test. Never use candidate data here.
-      - name: One-time live AI acceptance — Hinglish Resume Fixer and professional Application Assistant
-        if: contains(github.event.head_commit.message, '[live-ai-acceptance]')
-        env:
-          PAGES_ORIGIN: https://applysaathi.pages.dev
-        run: |
-          set -euo pipefail
-          resume_file="$(mktemp)"
-          application_file="$(mktemp)"
-          resume_status="$(curl --silent --show-error --max-time 120 --output "$resume_file" --write-out "%{http_code}" \
-            --request POST "$PAGES_ORIGIN/api/generate" \
-            --header "Origin: $PAGES_ORIGIN" \
-            --header "Content-Type: application/json" \
-            --header "X-ApplySaathi-Session: 00000000-0000-4000-8000-000000000001" \
-            --data '{"action":"resume_review","resume_text":"Fictional QA candidate: Bachelor of Technology in Computer Science. Built a university project that used Python to process sample data. Completed SQL coursework and a documented database assignment. This profile is entirely synthetic and does not refer to a real person.","job_description":"Synthetic role for QA: Senior Software Engineer responsible for designing reliable backend services, reviewing code, working with Python and SQL, writing automated tests, documenting APIs, collaborating with product and security teams, and improving service reliability. The exercise is only for verifying the ApplySaathi AI contract. No actual employer or vacancy is represented.","instruction_language":"Hinglish","output_language":"Hinglish","privacy_consent":true,"honeypot":""}')"
-          app_status="$(curl --silent --show-error --max-time 120 --output "$application_file" --write-out "%{http_code}" \
-            --request POST "$PAGES_ORIGIN/api/generate" \
-            --header "Origin: $PAGES_ORIGIN" \
-            --header "Content-Type: application/json" \
-            --header "X-ApplySaathi-Session: 00000000-0000-4000-8000-000000000002" \
-            --data '{"action":"application_pack","confirmed_profile":"Fictional QA profile: Bachelor of Technology in Computer Science; university Python data-processing project; SQL coursework; automated-testing coursework. These are invented test facts, not a real candidate profile.","role_title":"Senior Software Engineer","company_name":"Synthetic Example Ltd","job_description":"Synthetic role description for a senior software engineering exercise. Responsibilities include designing and maintaining backend services, API contracts, automated testing, code review, security collaboration, technical documentation, incident analysis, and mentoring through engineering practices. Required areas include Python, SQL, system design, reliability and clear communication. This is fictional test content and is not a real vacancy.","instruction_language":"English","output_language":"English","privacy_consent":true,"honeypot":""}')"
-          if [ "$resume_status" != "200" ] || [ "$app_status" != "200" ]; then
-            echo "Live AI acceptance failed: Resume Fixer HTTP $resume_status; Job Application Assistant HTTP $app_status."
-            node -e 'const fs=require("fs");for(const f of process.argv.slice(1)){try{const x=JSON.parse(fs.readFileSync(f,"utf8"));console.log("Safe API code:",x.code||"none","reason:",x.reason||"none","message:",x.message||"none");}catch{console.log("Non-JSON API error body.");}}' "$resume_file" "$application_file"
-            exit 1
-          fi
-          node -e 'const fs=require("fs");const r=JSON.parse(fs.readFileSync(process.argv[1],"utf8"));const a=JSON.parse(fs.readFileSync(process.argv[2],"utf8"));const checks={resumeProfile:typeof r.result?.candidate_profile_text==="string"&&r.result.candidate_profile_text.length>20,jobEvidence:Array.isArray(r.result?.job_requirements),candidateFacts:Array.isArray(r.result?.candidate_facts),qualityReview:Array.isArray(r.result?.resume_quality_checks),coverLetter:typeof a.result?.cover_letter==="string"&&a.result.cover_letter.length>40,applicationEmail:typeof a.result?.email?.body==="string"&&a.result.email.body.length>20,roleBriefing:Array.isArray(a.result?.role_briefing)&&a.result.role_briefing.length>0,professionalIntroduction:typeof a.result?.professional_introduction==="string"&&a.result.professional_introduction.length>20,interviewPreparation:Array.isArray(a.result?.interview_preparation)&&a.result.interview_preparation.length>0};for(const [k,v] of Object.entries(checks))console.log((v?"PASS ":"FAIL ")+k);if(Object.values(checks).some(v=>!v))process.exit(1);console.log("Both live Workers AI feature tests passed using fictional data only.");' "$resume_file" "$application_file"
-          rm -f "$resume_file" "$application_file"

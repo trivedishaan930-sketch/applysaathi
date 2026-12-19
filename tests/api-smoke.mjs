@@ -82,6 +82,28 @@ response = await onRequestPost({
 });
 assert.equal(response.status, 503, 'missing AI binding fails closed');
 
+const quotaEnv = { AI: { run: async () => ({
+  errors: [{ code: 1000, message: 'InferenceUpstreamError: ERROR 3036: you have used up your daily free allocation of 10,000 neurons.' }]
+}) } };
+response = await onRequestPost({
+  request: makeRequest({ ...base, action: 'resume_review' }),
+  env: quotaEnv
+});
+assert.equal(response.status, 429, 'Cloudflare free-neuron allocation is surfaced as a quota limit');
+payload = await response.json();
+assert.equal(payload.reason, 'free_quota');
+
+const capacityEnv = { AI: { run: async () => ({
+  errors: [{ code: 3040, message: 'Capacity temporarily exceeded, please try again.' }]
+}) } };
+response = await onRequestPost({
+  request: makeRequest({ ...base, action: 'resume_review' }),
+  env: capacityEnv
+});
+assert.equal(response.status, 429, 'Cloudflare capacity errors are reported as temporary rate limits');
+payload = await response.json();
+assert.equal(payload.reason, 'provider_rate_limited');
+
 response = await onRequestPost({
   request: makeRequest({ ...base, action: 'resume_review', instruction_language: 'Hinglish', output_language: 'Hinglish' }),
   env

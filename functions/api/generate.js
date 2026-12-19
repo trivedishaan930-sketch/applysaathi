@@ -102,7 +102,12 @@ function buildPrompt(data) {
 }
 function parseModelResponse(output) {
   if (output && typeof output === 'object' && Array.isArray(output.errors) && output.errors.length) {
-    throw new Error('provider_error');
+    const upstream = output.errors[0] || {};
+    const upstreamError = new Error('Workers AI returned an upstream error.');
+    upstreamError.providerCode = upstream.code ?? null;
+    // Keep this message only in memory for classification; never log or return it to the browser.
+    upstreamError.providerMessage = typeof upstream.message === 'string' ? upstream.message.slice(0, 300) : '';
+    throw upstreamError;
   }
   // Qwen on Workers AI can return an OpenAI-compatible chat-completion
   // envelope (choices[0].message.content), while other bindings return
@@ -134,14 +139,23 @@ function parseModelResponse(output) {
   }
 }
 function classifyFailure(error) {
-  const message = String(error?.message || '').toLowerCase();
+  const message = String(error?.providerMessage || error?.message || '').toLowerCase();
   const name = String(error?.name || '').toLowerCase();
-  if (/quota|neuron|daily limit|exceeded allocation|usage limit/.test(message)) return 'free_quota';
-  if (/unknown model|model.*not found|no such model/.test(message)) return 'model_unavailable';
-  if (/invalid.*(parameter|argument)|unsupported.*(parameter|argument)|max_completion_tokens/.test(message)) return 'model_request_rejected';
+  const upstreamCode = String(error?.providerCode ?? '');
+  const status = Number(error?.status || error?.statusCode || 0);
+  const fingerprint = upstreamCode + ' ' + message;
+  if (/4006|3036|daily free allocation|10,000 neurons|quota exhausted|quota exceeded/.test(fingerprint)) return 'free_quota';
+  if (/3040|capacity temporarily exceeded|could not route request|too many requests/.test(fingerprint) || status === 429) return 'provider_rate_limited';
+  if (/3007|3008|timeout|timed out|abort/.test(fingerprint) || status === 408 || name.includes('timeout')) return 'provider_timeout';
+  if (/5028|5007|3042|no such model|invalid model|model deprecated/.test(fingerprint)) return 'model_unavailable';
+  if (/5035|workers paid plan/.test(fingerprint)) return 'plan_required';
+  if (/5018|5016|3023|3041|account blocked|not allowed to access/.test(fingerprint) || status === 401 || status === 403) return 'provider_access_restricted';
+  if (/3006|request too large/.test(fingerprint) || status === 413) return 'request_too_large';
+  if (/5004|3003|invalid data|incomplete request/.test(fingerprint) || status === 400) return 'model_request_rejected';
+  if (/invalid.*(parameter|argument)|unsupported.*(parameter|argument)/.test(message)) return 'model_request_rejected';
   if (/did not return valid json|incomplete|invalid output|response type|model returned/.test(message)) return 'invalid_model_response';
-  if (/timeout|timed out|abort/.test(message) || name.includes('timeout')) return 'provider_timeout';
-  if (/429|rate limit|too many requests/.test(message)) return 'provider_rate_limited';
+  if (/429|rate limit/.test(message)) return 'provider_rate_limited';
+  if (status >= 500) return 'provider_unavailable';
   return 'provider_error';
 }
 function validateResult(action, result) {
@@ -215,9 +229,13 @@ export async function onRequestPost({ request, env }) {
   } catch (error) {
     // Log only a safe failure category and error class. Never log input text or model output.
     const reason = classifyFailure(error);
+    const safeProviderCode = /^[0-9]{1,8}$/.test(String(error?.providerCode ?? '')) ? Number(error.providerCode) : null;
+    const safeStatus = Number(error?.status || error?.statusCode || 0);
     console.error('[ApplySaathi] Workers AI request failed', {
       reason,
-      errorName: String(error?.name || 'Error').slice(0, 40)
+      errorName: String(error?.name || 'Error').slice(0, 40),
+      providerCode: safeProviderCode,
+      status: Number.isInteger(safeStatus) && safeStatus >= 100 && safeStatus <= 599 ? safeStatus : null
     });
     const messages = {
       free_quota: 'The free daily AI allowance has been reached. Please try again after the quota resets.',
@@ -226,6 +244,9 @@ export async function onRequestPost({ request, env }) {
       invalid_model_response: 'The AI returned an incomplete or unreadable draft. Please retry later.',
       provider_timeout: 'The AI provider took too long to respond. Please try again.',
       provider_rate_limited: 'The AI provider is temporarily rate-limiting requests. Please wait and retry.',
+      provider_access_restricted: 'Cloudflare is not allowing this AI model request for the current account. The site owner must review the Workers AI account settings.',
+      plan_required: 'This AI model requires a paid Cloudflare plan. ApplySaathi will not upgrade or use paid inference; the model configuration needs a free-plan compatible option.',
+      provider_unavailable: 'Cloudflare Workers AI is temporarily unavailable. Please try again later.',
       provider_error: 'The AI provider could not complete this request. Please retry later.'
     };
     return json({ code: 'generation_unavailable', reason, message: messages[reason] }, reason === 'free_quota' ? 429 : 503);
