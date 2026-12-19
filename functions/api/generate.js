@@ -43,27 +43,61 @@ STRICT FACT RULES:
 function buildPrompt(data) {
   const language = data.instruction_language || 'English';
   const outputLanguage = data.output_language || 'English';
-  if (data.action === 'resume_review') return {
-    max_tokens: 1800,
-    messages: [
-      { role: 'system', content: `You are ApplySaathi Resume Fixer for Indian freshers. Explain in ${language}; resume output language: ${outputLanguage}. ${FACT_RULES} Return JSON: {"candidate_profile_text":"supported facts grouped under useful headings; omit unknowns","job_requirements":[{"requirement":"...","type":"must_have|preferred|responsibility|qualification","status":"supported|related|not_evidenced|needs_confirmation","evidence":"short grounded evidence or explanation no evidence found"}],"issues":["..."],"warnings":["..."]}. Limit 30 requirements.` },
-      { role: 'user', content: `RESUME TEXT:\n${data.resume_text}\n\nTARGET JOB DESCRIPTION:\n${data.job_description}\n\nExtract only candidate facts and map job requirements to explicit resume evidence.` }
-    ]
-  };
-  if (data.action === 'resume_rewrite') return {
-    max_tokens: 2200,
-    messages: [
-      { role: 'system', content: `You are ApplySaathi Resume Fixer. Improve clarity, structure, grammar and relevance. Explain in ${language}; write resume in ${outputLanguage}. ${FACT_RULES} Return JSON: {"resume_text":"complete ATS-readable single-column text resume","change_summary":["..."],"evidence_notes":["fact supporting important claim"],"items_to_confirm":["..."],"omitted_requirements":["..."]}. Preserve dates and marks exactly. Do not add skills simply because the job description asks for them. Use bracketed questions for missing details instead of inventing.` },
-      { role: 'user', content: `ORIGINAL RESUME:\n${data.resume_text}\n\nUSER-CONFIRMED PROFILE:\n${data.confirmed_profile}\n\nTARGET JOB DESCRIPTION:\n${data.job_description}\n\nPrepare a truthful, clearer draft.` }
-    ]
-  };
-  if (data.action === 'application_pack') return {
-    max_tokens: 2200,
-    messages: [
-      { role: 'system', content: `You are ApplySaathi Job Application Assistant for Indian freshers and people with 0–3 years' experience. Understand instructions in ${language}; write outputs in ${outputLanguage}. ${FACT_RULES} Return JSON: {"cover_letter":"...","email":{"subject":"...","body":"..."},"linkedin_headlines":["up to 3 accurate options"],"linkedin_about":"...","application_answers":[{"question":"...","draft":"...","evidence_notes":"..."}],"interview_preparation":[{"question":"...","answer_outline":"...","evidence_notes":"..."}]}. Include 4 application answers and 5 interview questions based only on confirmed facts. No claim of applying/contacting anyone.` },
-      { role: 'user', content: `CONFIRMED CANDIDATE PROFILE:\n${data.confirmed_profile}\n\nTARGET ROLE:\n${data.role_title || 'Not supplied'}\nCOMPANY:\n${data.company_name || 'Not supplied'}\n\nJOB DESCRIPTION:\n${data.job_description}\n\nPrepare concise truthful drafts.` }
-    ]
-  };
+  if (data.action === 'resume_review') {
+    const schema = {
+      candidate_profile_text: "supported facts grouped under useful headings; omit unknowns",
+      candidate_facts: [{ fact: "one concise candidate fact", source_section: "resume section", source_excerpt: "short exact supporting excerpt", confidence: "high|medium|needs_confirmation" }],
+      job_requirements: [{ requirement: "...", type: "must_have|preferred|responsibility|qualification", priority: "high|medium|low", status: "supported|related|not_evidenced|needs_confirmation", evidence: "grounded evidence or explanation", source_excerpt: "exact JD phrase", next_step: "candidate action" }],
+      resume_quality_checks: [{ category: "structure|clarity|evidence|consistency|readability", severity: "high|medium|low", finding: "...", why_it_matters: "...", suggested_fix: "..." }],
+      issues: ["..."],
+      warnings: ["..."]
+    };
+    return {
+      max_tokens: 3000,
+      messages: [
+        { role: 'system', content: 'You are ApplySaathi Resume Fixer, a rigorous senior resume analyst for candidates at all career stages: first-job applicants, experienced engineers, architects, product and data professionals, finance, operations, sales, consulting and leadership roles. Explain in ' + language + '; write the profile and feedback in ' + outputLanguage + '. ' + FACT_RULES + ' Never force an experienced candidate into a fresher or one-page profile. Separate must-have, preferred, responsibilities and qualifications. Treat the JD as requirements, not evidence about the candidate. Return exactly this JSON structure: ' + JSON.stringify(schema) + '. Limit 30 requirements, 30 facts and 12 quality checks. Use exact source excerpts only; never invent quotes.' },
+        { role: 'user', content: 'RESUME TEXT:\n' + data.resume_text + '\n\nTARGET JOB DESCRIPTION:\n' + data.job_description + '\n\nExtract supported candidate facts, map every important job requirement to evidence, and review resume quality. If a detail is not in the resume, mark it not_evidenced or needs_confirmation.' }
+      ]
+    };
+  }
+  if (data.action === 'resume_rewrite') {
+    const schema = {
+      resume_text: "complete ATS-readable single-column resume draft with conventional headings",
+      change_summary: ["specific edit made and why"],
+      evidence_notes: ["important claim and its source fact"],
+      items_to_confirm: ["..."],
+      omitted_requirements: ["JD requirement not evidenced and intentionally omitted"],
+      formatting_notes: ["plain-text readability recommendation"]
+    };
+    return {
+      max_tokens: 3000,
+      messages: [
+        { role: 'system', content: 'You are ApplySaathi Resume Fixer, a professional resume editor for candidates at all career levels and in technical, product, data, design, finance, operations, commercial and leadership roles. Improve clarity, structure, grammar, specificity and relevance while preserving the candidate real career level and chronology. Explain changes in ' + language + '; write the resume in ' + outputLanguage + '. ' + FACT_RULES + ' Do not compress an experienced candidate career into a fresher-style resume or remove relevant senior scope. Do not force one page. Preserve source facts, dates, grades, job titles and qualifications exactly unless a clear typo is flagged for confirmation. Do not add JD skills just to match a vacancy. Quantify impact only when the exact metric is supported by the source; otherwise keep a factual qualitative statement or a visible [add verified result] prompt. Return exactly this JSON structure: ' + JSON.stringify(schema) + '. No ATS score, pass probability or guaranteed result.' },
+        { role: 'user', content: 'ORIGINAL RESUME:\n' + data.resume_text + '\n\nUSER-CONFIRMED PROFILE:\n' + data.confirmed_profile + '\n\nTARGET JOB DESCRIPTION:\n' + data.job_description + '\n\nPrepare a truthful, clearer draft. Preserve seniority and chronology.' }
+      ]
+    };
+  }
+  if (data.action === 'application_pack') {
+    const schema = {
+      role_briefing: [{ priority: "...", what_the_role_needs: "...", candidate_evidence: "...", gap_or_preparation: "..." }],
+      cover_letter: "...",
+      email: { subject: "...", body: "..." },
+      linkedin_headlines: ["up to 3 accurate options"],
+      linkedin_about: "...",
+      application_answers: [{ question: "practice question unless user supplied actual question", draft: "truthful draft or explicit placeholder", evidence_notes: "..." }],
+      professional_introduction: "45–60 second introduction based only on facts supplied",
+      interview_preparation: [{ category: "technical|functional|behavioural|leadership", question: "...", what_it_tests: "...", answer_outline: "...", evidence_notes: "...", preparation_tip: "..." }],
+      candidate_preparation_gaps: ["..."],
+      follow_up_email: { subject: "...", body: "...", use_only_when: "..." }
+    };
+    return {
+      max_tokens: 3600,
+      messages: [
+        { role: 'system', content: 'You are ApplySaathi Job Application Assistant for candidates at all career stages, from first-job applicants to experienced individual contributors, managers and senior leaders. Support technical and non-technical roles including software engineering, architecture, data, cybersecurity, product, design, finance, consulting, sales and operations. Understand instructions in ' + language + '; write all candidate-facing content in ' + outputLanguage + '. ' + FACT_RULES + ' Infer role family and seniority from the supplied JD, but label this as role interpretation, not candidate fact. Prepare concise, professional, employer-ready drafts. Do not pretend to research an employer; use only supplied role and company details. Application questions you create are practice prompts unless the user supplies actual employer questions. For behavioural answers, use STAR structure only where the profile supports situation, action and outcome; otherwise insert a clear placeholder. For technical or functional interview prep, explain what the question tests and give a study/answer outline, but never claim the candidate has used a technology unless their profile says so. Include 4–6 practice application answers and 6–8 interview questions appropriate to role seniority and domain. Return exactly this JSON structure: ' + JSON.stringify(schema) + '. Do not claim to apply, submit, contact or guarantee an outcome.' },
+        { role: 'user', content: 'CONFIRMED CANDIDATE PROFILE:\n' + data.confirmed_profile + '\n\nTARGET ROLE:\n' + (data.role_title || 'Not supplied') + '\nCOMPANY:\n' + (data.company_name || 'Not supplied') + '\n\nJOB DESCRIPTION:\n' + data.job_description + '\n\nPrepare concise, specific and truthful application drafts. Make clear what the candidate must personalise or verify.' }
+      ]
+    };
+  }
   return null;
 }
 function parseModelResponse(output) {
@@ -115,11 +149,15 @@ function validateResult(action, result) {
   if (action === 'resume_review') {
     if (typeof result.candidate_profile_text !== 'string' || !Array.isArray(result.job_requirements)) throw new Error('The resume review response was incomplete.');
     result.job_requirements = result.job_requirements.filter(item => item && typeof item === 'object').slice(0, 40);
+    for (const key of ['candidate_facts', 'resume_quality_checks']) {
+      if (!Array.isArray(result[key])) result[key] = [];
+      result[key] = result[key].filter(item => item && typeof item === 'object').slice(0, key === 'candidate_facts' ? 30 : 12);
+    }
     return result;
   }
   if (action === 'resume_rewrite') {
     if (typeof result.resume_text !== 'string' || result.resume_text.trim().length < 80) throw new Error('The resume draft was incomplete.');
-    for (const key of ['change_summary', 'evidence_notes', 'items_to_confirm', 'omitted_requirements']) {
+    for (const key of ['change_summary', 'evidence_notes', 'items_to_confirm', 'omitted_requirements', 'formatting_notes']) {
       if (!Array.isArray(result[key])) result[key] = [];
       result[key] = result[key].filter(value => typeof value === 'string').slice(0, 30);
     }
@@ -128,11 +166,13 @@ function validateResult(action, result) {
   if (action === 'application_pack') {
     if (typeof result.cover_letter !== 'string' || !result.email || typeof result.email !== 'object') throw new Error('The application pack response was incomplete.');
     if (typeof result.email.subject !== 'string' || typeof result.email.body !== 'string') throw new Error('The application email was incomplete.');
-    for (const key of ['linkedin_headlines', 'application_answers', 'interview_preparation']) {
+    for (const key of ['role_briefing', 'linkedin_headlines', 'application_answers', 'interview_preparation', 'candidate_preparation_gaps']) {
       if (!Array.isArray(result[key])) result[key] = [];
       result[key] = result[key].slice(0, 20);
     }
     if (typeof result.linkedin_about !== 'string') result.linkedin_about = '';
+    if (typeof result.professional_introduction !== 'string') result.professional_introduction = '';
+    if (!result.follow_up_email || typeof result.follow_up_email !== 'object') result.follow_up_email = { subject: '', body: '', use_only_when: '' };
     return result;
   }
   throw new Error('Unsupported action.');
@@ -157,7 +197,7 @@ export async function onRequestPost({ request, env }) {
   data.role_title = boundedText(data.role_title, 120);
   data.company_name = boundedText(data.company_name, 120);
   data.instruction_language = ['English','Hindi','Hinglish'].includes(data.instruction_language) ? data.instruction_language : 'English';
-  data.output_language = ['English','Hindi'].includes(data.output_language) ? data.output_language : 'English';
+  data.output_language = ['English','Hindi','Hinglish'].includes(data.output_language) ? data.output_language : 'English';
   if (data.job_description.length < 80) return json({ code: 'job_description_required', message: 'Please provide a job description with at least 80 characters.' }, 400);
   if (data.action === 'resume_review' && data.resume_text.length < 80) return json({ code: 'resume_required', message: 'Please provide readable resume text with at least 80 characters.' }, 400);
   if (data.action === 'resume_rewrite' && (data.resume_text.length < 80 || data.confirmed_profile.length < 40)) return json({ code: 'profile_required', message: 'The original resume and confirmed Candidate Profile are required.' }, 400);
@@ -168,7 +208,7 @@ export async function onRequestPost({ request, env }) {
       messages: prompt.messages,
       max_completion_tokens: prompt.max_tokens,
       temperature: 0.15,
-      reasoning_effort: 'low'
+      reasoning_effort: 'medium'
     });
     const result = validateResult(data.action, parseModelResponse(output));
     return json({ result });

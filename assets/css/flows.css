@@ -29,3 +29,12 @@
 .flow-textarea-large{min-height:170px}
 .flow-action-link{text-decoration:none}
 .job-map-item{margin:10px 0}
+
+
+/* Evidence-led analysis blocks */
+.evidence-register,.quality-review{display:grid;grid-template-columns:1fr;gap:9px}
+.evidence-item,.quality-item{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:7px 12px;padding:12px;background:#f8faf8;border:1px solid #e4ebe5;border-radius:8px}
+.evidence-item strong,.quality-item strong{min-width:0;color:#263c34;font-size:12px;line-height:1.5}
+.evidence-item .flow-note,.quality-item .flow-note{grid-column:1/-1;margin:0;font-size:11px;line-height:1.55;overflow-wrap:anywhere}
+.quality-item{background:#fbfaf7;border-color:#ebe7dd}
+@media(max-width:520px){.evidence-item,.quality-item{padding:10px;gap:6px 8px}.evidence-item strong,.quality-item strong{font-size:11px}.evidence-item .flow-note,.quality-item .flow-note{font-size:10px}}

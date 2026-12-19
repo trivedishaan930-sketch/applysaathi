@@ -20,13 +20,33 @@ document.addEventListener('DOMContentLoaded', () => {
       currentAnalysis = await A.callAI({ action:'resume_review', resume_text:resume, job_description:job, instruction_language:$('instruction-language').value, output_language:$('output-language').value, privacy_consent:true, honeypot:'' });
       if (!currentAnalysis || typeof currentAnalysis.candidate_profile_text !== 'string') throw new Error('The AI response could not be read safely. Please try again or use pasted resume text.');
       $('candidate-profile').value = currentAnalysis.candidate_profile_text;
+      const evidence = $('profile-evidence'); evidence.replaceChildren();
+      (Array.isArray(currentAnalysis.candidate_facts) ? currentAnalysis.candidate_facts : []).slice(0,30).forEach(item => {
+        const card = document.createElement('article'); card.className = 'evidence-item';
+        const title = document.createElement('strong'); title.textContent = item.fact || 'Candidate fact';
+        const meta = document.createElement('span'); meta.className = 'flow-tag' + (item.confidence === 'needs_confirmation' ? ' warn' : ''); meta.textContent = String(item.confidence || 'review').replaceAll('_',' ');
+        const source = document.createElement('p'); source.className = 'flow-note'; source.textContent = item.source_excerpt ? ('Source: “' + item.source_excerpt + '” · ' + (item.source_section || 'Resume')) : 'No exact source excerpt returned. Confirm this fact manually.';
+        card.append(title,meta,source); evidence.append(card);
+      });
+      if (!evidence.childElementCount) evidence.textContent = 'No source-linked fact register was returned. Review the editable Candidate Profile against your original resume.';
+      const quality = $('resume-quality'); quality.replaceChildren();
+      (Array.isArray(currentAnalysis.resume_quality_checks) ? currentAnalysis.resume_quality_checks : []).slice(0,12).forEach(item => {
+        const card = document.createElement('article'); card.className = 'quality-item';
+        const severity = document.createElement('span'); severity.className = 'flow-tag' + (item.severity === 'high' ? ' warn' : ''); severity.textContent = String(item.severity || 'review');
+        const title = document.createElement('strong'); title.textContent = item.finding || item.category || 'Resume review';
+        const why = document.createElement('p'); why.className = 'flow-note'; why.textContent = item.why_it_matters || '';
+        const fix = document.createElement('p'); fix.className = 'flow-note'; fix.textContent = item.suggested_fix ? ('Suggested action: ' + item.suggested_fix) : '';
+        card.append(severity,title,why,fix); quality.append(card);
+      });
+      if (!quality.childElementCount) quality.textContent = 'No separate quality checks were returned. Review the evidence map and resume text carefully.';
       const map = $('job-map'); map.replaceChildren();
       (Array.isArray(currentAnalysis.job_requirements) ? currentAnalysis.job_requirements : []).slice(0,40).forEach(item => {
         const div = document.createElement('div'); div.className = 'job-map-item';
         const tag = document.createElement('span'); tag.className = 'flow-tag' + (item.status === 'not_evidenced' || item.status === 'needs_confirmation' ? ' warn' : ''); tag.textContent = String(item.status || 'needs review').replaceAll('_',' ');
         const title = document.createElement('strong'); title.textContent = ` ${item.requirement || 'Requirement'}`;
         const evidence = document.createElement('p'); evidence.className = 'flow-note'; evidence.textContent = item.evidence || 'No supporting text was identified in the supplied resume.';
-        div.append(tag,title,evidence); map.append(div);
+        const next = document.createElement('p'); next.className = 'flow-note'; next.textContent = item.next_step ? ('Next step: ' + item.next_step) : '';
+        div.append(tag,title,evidence,next); map.append(div);
       });
       if (!map.childElementCount) map.textContent = 'No requirements were returned. Review the job description and try again.';
       $('confirm-profile').checked = false; $('rewrite-button').disabled = true;
