@@ -249,6 +249,6 @@ export async function onRequestPost({ request, env }) {
       provider_unavailable: 'Cloudflare Workers AI is temporarily unavailable. Please try again later.',
       provider_error: 'The AI provider could not complete this request. Please retry later.'
     };
-    return json({ code: 'generation_unavailable', reason, message: messages[reason] }, reason === 'free_quota' ? 429 : 503);
+    return json({ code: 'generation_unavailable', reason, message: messages[reason] }, ['free_quota', 'provider_rate_limited'].includes(reason) ? 429 : 503);
   }
 }
