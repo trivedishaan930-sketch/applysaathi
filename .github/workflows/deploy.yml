@@ -11,6 +11,17 @@ jobs:
     steps:
       - uses: actions/checkout@v6
 
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install test dependencies
+        run: npm install --ignore-scripts
+
+      - name: Install Chromium for Playwright
+        run: npx playwright install --with-deps chromium
+
       - name: Run mocked API contract tests
         run: npm run test:api
 
@@ -22,6 +33,11 @@ jobs:
           wranglerVersion: "4.176.0"
           command: pages deploy . --project-name=applysaathi --branch=main
 
+      - name: Run responsive browser and consent-gate checks
+        env:
+          APPLYSAATHI_BASE_URL: https://applysaathi.pages.dev
+        run: npm run test:browser
+
       - name: Check public pages and essential assets
         env:
           PAGES_ORIGIN: https://applysaathi.pages.dev
@@ -29,15 +45,20 @@ jobs:
           set -euo pipefail
           paths=(
             "/"
-            "/resume-fixer.html"
-            "/job-application-assistant.html"
-            "/privacy.html"
+            "/resume-fixer"
+            "/job-application-assistant"
+            "/privacy"
+            "/robots.txt"
+            "/sitemap.xml"
             "/assets/css/site.css"
             "/assets/css/flows.css"
+            "/assets/js/site.js"
             "/assets/js/flow-core.js"
+            "/assets/js/resume-fixer.js"
+            "/assets/js/application-assistant.js"
           )
           for path in "${paths[@]}"; do
-            status="$(curl --location --silent --show-error --max-time 20 --output /dev/null --write-out "%{http_code}" "$PAGES_ORIGIN$path")"
+            status="$(curl --location --silent --show-error --max-time 25 --output /dev/null --write-out "%{http_code}" "$PAGES_ORIGIN$path")"
             if [ "$status" != "200" ]; then
               echo "Page/asset check failed: $path returned HTTP $status"
               exit 1

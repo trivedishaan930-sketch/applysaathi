@@ -1,6 +1,6 @@
 # ApplySaathi
 
-ApplySaathi is a mobile-first, free career utility for Indian freshers and early-career job seekers. Exactly two features: **Resume Fixer** and **Job Application Assistant**. No job board, auto-apply, payments, subscriptions, advertising, paid AI fallback, or Agra AI integration.
+ApplySaathi is a mobile-first, free career utility for candidates at all career stages, including experienced and corporate-role applicants. Exactly two features: **Resume Fixer** and **Job Application Assistant**. No job board, auto-apply, payments, subscriptions, advertising, paid AI fallback, or Agra AI integration.
 
 ## Deployment
 
@@ -20,7 +20,7 @@ The Function at `functions/api/generate.js` serves `POST /api/generate` and uses
 
 ## Product behaviour
 
-Resume Fixer parses PDF/DOCX/TXT in the browser, compares an existing resume to one job description, asks the candidate to review and confirm extracted facts, and prepares an evidence-based text draft. Job Application Assistant prepares editable application drafts from a confirmed Candidate Profile and one target job: cover letter, application email, LinkedIn headline/About, application-answer drafts and interview preparation.
+Resume Fixer parses PDF/DOCX/TXT in the browser, compares an existing resume to one job description, asks the candidate to review and confirm extracted facts, and prepares an evidence-based text draft. Job Application Assistant prepares editable application drafts from a confirmed Candidate Profile and one target job: role-fit briefing, cover letter, application email, practice application answers, professional introduction, LinkedIn copy, role-specific interview preparation and follow-up email.
 
 Text is sent to Workers AI only after the user explicitly ticks the consent checkbox. No application is auto-submitted. Candidate claims must be supported by supplied or confirmed facts.
 

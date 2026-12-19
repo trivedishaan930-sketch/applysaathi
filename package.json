@@ -1,9 +1,14 @@
 {
   "name": "applysaathi",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "private": true,
   "type": "module",
   "scripts": {
-    "test:api": "node tests/api-smoke.mjs"
+    "test:api": "node tests/api-smoke.mjs",
+    "test:browser": "node tests/browser-smoke.mjs",
+    "test": "npm run test:api && npm run test:browser"
+  },
+  "devDependencies": {
+    "playwright": "1.66.1"
   }
 }
